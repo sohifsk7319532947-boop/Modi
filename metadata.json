@@ -1,0 +1,8 @@
+{
+  "name": "Soccero Publisher",
+  "description": "Publish Facebook posts to multiple pages in one click with real-time analytics and a dark, gold-themed football aesthetic.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

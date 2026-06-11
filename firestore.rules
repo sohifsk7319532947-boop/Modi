@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net: Default Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- REUSABLE GLOBAL HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- COLLECTION: POSTS ---
+    match /posts/{postId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      
+      allow create: if isSignedIn() 
+        && isValidId(postId)
+        && isValidPost(incoming())
+        && incoming().id == postId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+        
+      allow update: if isSignedIn()
+        && isOwner(existing().userId)
+        && isValidPost(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['caption', 'images', 'pages', 'scheduledAt', 'status', 'updatedAt']);
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    // Validation helper for Post entity shape
+    function isValidPost(post) {
+      return post.id is string 
+        && post.id.size() <= 128
+        && post.caption is string 
+        && post.caption.size() <= 50000
+        && post.images is list 
+        && post.images.size() <= 24
+        && post.pages is list
+        && post.pages.size() <= 50
+        && post.status in ['published', 'scheduled']
+        && post.userId == request.auth.uid;
+    }
+
+    // --- COLLECTION: PAGES ---
+    match /pages/{pageId} {
+      allow get: if isSignedIn() && isOwner(existing().userId);
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      
+      allow create: if isSignedIn()
+        && isValidId(pageId)
+        && isValidFacebookPage(incoming())
+        && incoming().id == pageId
+        && incoming().userId == request.auth.uid
+        && incoming().createdAt == request.time;
+        
+      allow update: if isSignedIn() 
+        && isOwner(existing().userId)
+        && isValidFacebookPage(incoming())
+        && incoming().id == existing().id
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'likes', 'followers', 'photo', 'updatedAt']);
+        
+      allow delete: if isSignedIn() && isOwner(existing().userId);
+    }
+
+    // Validation helper for FacebookPage entity shape
+    function isValidFacebookPage(page) {
+      return page.id is string 
+        && page.id.size() <= 128
+        && page.name is string 
+        && page.name.size() <= 100
+        && page.category is string 
+        && page.category.size() <= 100
+        && page.likes is number
+        && page.followers is number
+        && page.userId == request.auth.uid;
+    }
+  }
+}

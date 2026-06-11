@@ -1,0 +1,46 @@
+{
+  "entities": {
+    "Post": {
+      "title": "Post",
+      "description": "A Facebook post to be published across multiple pages",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique identifier of the post document" },
+        "caption": { "type": "string", "description": "Text content or caption of the post" },
+        "images": { "type": "array", "description": "List of base64 strings or media URLs attached to the post" },
+        "pages": { "type": "array", "description": "IDs of facebook pages the post was sent to" },
+        "scheduledAt": { "type": "string", "description": "ISO timestamp for scheduled posts (optional)" },
+        "status": { "type": "string", "description": "Status of the post, e.g., published, scheduled" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" },
+        "userId": { "type": "string", "description": "UID of the publishing user" }
+      },
+      "required": ["id", "caption", "pages", "status", "createdAt", "userId"]
+    },
+    "FacebookPage": {
+      "title": "FacebookPage",
+      "description": "A connected Facebook Page used for publishing",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Facebook Page ID representation" },
+        "name": { "type": "string", "description": "Name of the Facebook Page" },
+        "category": { "type": "string", "description": "Niche/category of the page" },
+        "accessToken": { "type": "string", "description": "Simulated Page Access Token" },
+        "likes": { "type": "number", "description": "Likes count of the page" },
+        "followers": { "type": "number", "description": "Follower count of the page" },
+        "userId": { "type": "string", "description": "Owner userId who connected the page" },
+        "photo": { "type": "string", "description": "Avatar placeholder image" }
+      },
+      "required": ["id", "name", "category", "likes", "followers", "userId"]
+    }
+  },
+  "firestore": {
+    "/posts/{postId}": {
+      "schema": "Post",
+      "description": "Collection of publisher post records representing posts created by users"
+    },
+    "/pages/{pageId}": {
+      "schema": "FacebookPage",
+      "description": "Collection of connected Facebook pages configured by users"
+    }
+  }
+}
